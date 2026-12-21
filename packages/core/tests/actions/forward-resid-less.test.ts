@@ -30,10 +30,10 @@ function packetResult(responseData: Uint8Array) {
     };
 }
 
-function residLessForwardCard(): Elem {
+function residLessForwardCard(fileName: string): Elem {
     const xml =
         `<msg serviceID="35" templateID="1" action="viewMultiMsg" ` +
-        `m_fileName="${INNER_FILE_NAME}" tSum="2" flag="3" />`;
+        `m_fileName="${fileName}" m_resid="" tSum="2" flag="3" />`;
     const data = Buffer.concat([Buffer.from([1]), deflateSync(Buffer.from(xml))]);
     return { richMsg: { serviceId: 35, template1: data } };
 }
@@ -50,12 +50,12 @@ function message(...elems: Elem[]): PushMsgBody {
     };
 }
 
-function outerResult(innerActionCommand?: string): LongMsgResult {
+function outerResult(innerActionCommand?: string, cardFileName = INNER_FILE_NAME): LongMsgResult {
     return {
         action: [
             {
                 actionCommand: 'MultiMsg',
-                actionData: { msgBody: [message(residLessForwardCard())] },
+                actionData: { msgBody: [message(residLessForwardCard(cardFileName))] },
             },
             ...(innerActionCommand
                 ? [
@@ -74,7 +74,7 @@ function outerResult(innerActionCommand?: string): LongMsgResult {
     };
 }
 
-function setup(innerActionCommand?: string) {
+function setup(innerActionCommand?: string, cardFileName = INNER_FILE_NAME) {
     const requested: string[] = [];
     const uploads: SendLongMsgReq[] = [];
     const sendRawPacket = vi.fn(async (command: string, bytes: Uint8Array) => {
@@ -89,7 +89,7 @@ function setup(innerActionCommand?: string) {
                             resId === OUTER_RES_ID
                                 ? gzipSync(
                                       protobuf_encode<LongMsgResult>(
-                                          outerResult(innerActionCommand),
+                                          outerResult(innerActionCommand, cardFileName),
                                       ),
                                   )
                                 : undefined,
@@ -156,6 +156,16 @@ describe('resid-less nested forwards (#589)', () => {
             expect(requested).toEqual([OUTER_RES_ID]);
         },
     );
+
+    it('resolves a bare-UUID card filename against its bare-UUID piggyback', async () => {
+        const { api, requested } = setup(INNER_UUID, INNER_UUID);
+        const outer = await api.getForwardMsg(OUTER_RES_ID);
+        expect(outer[0]?.message).toEqual([{ type: 'forward', data: { id: INNER_UUID } }]);
+
+        const inner = await api.getForwardMsg(INNER_UUID);
+        expect(inner).toHaveLength(2);
+        expect(requested).toEqual([OUTER_RES_ID]);
+    });
 
     it('rebuilds both layers before sending to another group', async () => {
         const { api, requested, uploads, sendGroup } = setup(INNER_UUID);

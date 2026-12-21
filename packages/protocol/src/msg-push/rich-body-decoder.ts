@@ -108,7 +108,7 @@ function decodeCardData(data: Uint8Array, remainingOutputBytes: number) {
 }
 
 const MULTI_MSG_FILE_NAME_PATTERN =
-    /^MultiMsg_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    /^(?:MultiMsg_)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function isXmlCardContent(content: string): boolean {
     const trimmed = content.trim();
@@ -147,7 +147,8 @@ function decodeRichMsgCard(
         // LightApp forwards use uniseq. Keep it for the outer payload lookup.
         const fileName = rootAttributes?.get('m_fileName') || undefined;
         // Some nested previews have no downloadable resId. Their stable
-        // MultiMsg_<UUID> filename identifies the bundled inner layer instead.
+        // `<UUID>` or `MultiMsg_<UUID>` filename identifies the bundled inner
+        // layer instead; the outer payload keys that layer by the bare UUID.
         const forwardId =
             resId ||
             (rootAttributes?.get('action') === 'viewMultiMsg' &&

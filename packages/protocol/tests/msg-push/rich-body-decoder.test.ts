@@ -106,11 +106,14 @@ describe('decodeRichBody / XML forward attributes', () => {
         },
     );
 
-    it.each([0, 35])(
-        'uses a MultiMsg filename as the forward id when m_resid is absent (service=%s)',
-        (serviceId) => {
-            const uuid = 'C125CE25-AE7E-4E1A-ABDC-9750918162EB';
-            const fileName = `MultiMsg_${uuid}`;
+    it.each([
+        [0, 'MultiMsg_C125CE25-AE7E-4E1A-ABDC-9750918162EB'],
+        [35, 'MultiMsg_C125CE25-AE7E-4E1A-ABDC-9750918162EB'],
+        [0, '820ab759-fd5d-44e2-a329-4e8ab559c158'],
+        [35, '820ab759-fd5d-44e2-a329-4e8ab559c158'],
+    ])(
+        'uses the filename as the forward id when m_resid is absent (service=%s, %s)',
+        (serviceId, fileName) => {
             const xml =
                 '<msg serviceID="35" templateID="1" action="viewMultiMsg" ' +
                 `m_fileName="${fileName}" tSum="2" flag="3" />`;
@@ -121,7 +124,7 @@ describe('decodeRichBody / XML forward attributes', () => {
     );
 
     it.each([
-        '<msg serviceID="35" action="viewMultiMsg" m_fileName="C125CE25-AE7E-4E1A-ABDC-9750918162EB" />',
+        '<msg serviceID="35" action="viewMultiMsg" m_fileName="not-a-uuid" />',
         '<msg serviceID="35" action="viewMultiMsg" m_fileName="MultiMsg_not-a-uuid" />',
         '<msg serviceID="35" action="share" m_fileName="MultiMsg_C125CE25-AE7E-4E1A-ABDC-9750918162EB" />',
     ])('preserves an unrecognised resid-less XML card: %s', (xml) => {
