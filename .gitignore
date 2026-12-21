@@ -21,3 +21,4 @@ logs/
 
 # test coverage output
 coverage/
+docker/framework.tar.gz
